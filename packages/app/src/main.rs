@@ -1,10 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::sync::Mutex;
+use std::{fs, io, path::PathBuf, sync::Mutex};
 
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
-    Manager,
+    Manager, Url, WebviewUrl,
 };
 
 const DEFAULT_ZOOM: f64 = 1.0;
@@ -15,6 +15,19 @@ const ZOOM_STEP: f64 = 0.2;
 struct ZoomState(Mutex<f64>);
 
 fn main() {
+    let config_path = PathBuf::from(std::env::var_os("HOME").expect("HOME must be set"))
+        .join(".readcast/config.toml");
+    let config = match fs::read_to_string(config_path) {
+        Ok(contents) => contents,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => String::new(),
+        Err(error) => panic!("Could not read Readcast configuration: {error}"),
+    };
+    let url = readcast_url(&config).expect("Invalid Readcast web configuration");
+    let mut context = tauri::generate_context!();
+    for window in &mut context.config_mut().app.windows {
+        window.url = WebviewUrl::External(url.clone());
+    }
+
     tauri::Builder::default()
         .manage(ZoomState(Mutex::new(DEFAULT_ZOOM)))
         .menu(|app| {
@@ -70,8 +83,30 @@ fn main() {
                 }
             }
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
+}
+
+fn readcast_url(contents: &str) -> Result<Url, Box<dyn std::error::Error>> {
+    let config: toml::Value = toml::from_str(contents)?;
+    let web = config.get("web");
+    let host = web
+        .and_then(|web| web.get("host"))
+        .and_then(toml::Value::as_str)
+        .unwrap_or("127.0.0.1");
+    let port = web
+        .and_then(|web| web.get("port"))
+        .and_then(toml::Value::as_integer)
+        .unwrap_or(43827);
+    let port = u16::try_from(port)?;
+    if port == 0 {
+        return Err("Readcast port must be between 1 and 65535".into());
+    }
+    let mut url = Url::parse("http://127.0.0.1:43827")?;
+    url.set_host(Some(host))?;
+    url.set_port(Some(port))
+        .map_err(|_| "Invalid Readcast port")?;
+    Ok(url)
 }
 
 #[derive(Clone, Copy)]
@@ -92,6 +127,32 @@ fn adjusted_zoom(current: f64, action: ZoomAction) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn readcast_endpoint_uses_configured_host_and_port() {
+        assert_eq!(
+            readcast_url("").unwrap().as_str(),
+            "http://127.0.0.1:43827/"
+        );
+        assert_eq!(
+            readcast_url("[web]\nhost = 'localhost'\nport = 32123\n")
+                .unwrap()
+                .as_str(),
+            "http://localhost:32123/"
+        );
+        assert_eq!(
+            readcast_url("[web]\nport = 8765\n").unwrap().as_str(),
+            "http://127.0.0.1:8765/"
+        );
+    }
+
+    #[test]
+    fn readcast_endpoint_rejects_invalid_config_and_ports() {
+        assert!(readcast_url("not valid toml").is_err());
+        for port in [0, -1, 65536] {
+            assert!(readcast_url(&format!("[web]\nport = {port}\n")).is_err());
+        }
+    }
 
     #[test]
     fn zoom_steps_reset_and_clamp() {

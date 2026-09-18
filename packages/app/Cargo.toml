@@ -6,6 +6,7 @@ edition = "2021"
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-build = { version = "2", features = [] }
+toml = "0.9"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

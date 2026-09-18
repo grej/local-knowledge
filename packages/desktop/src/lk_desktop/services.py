@@ -3,6 +3,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
+import tomllib
+
+
+def readcast_web_url(config_path: Path | None = None) -> str:
+    """Use the same endpoint as `readcast web`, without creating config or data."""
+    path = config_path or Path("~/.readcast/config.toml").expanduser()
+    try:
+        with path.open("rb") as handle:
+            web = tomllib.load(handle).get("web", {})
+    except FileNotFoundError:
+        web = {}
+    host = web.get("host", "127.0.0.1")
+    port = web.get("port", 43827)
+    return f"http://{host}:{port}"
+
+
+READCAST_WEB_URL = readcast_web_url()
 
 
 @dataclass(slots=True)
@@ -28,8 +46,8 @@ SERVICES: list[ServiceDef] = [
         slug="readcast",
         display_name="Readcast",
         start_cmd=["readcast", "web", "--no-open"],
-        health_url="http://127.0.0.1:8765/api/status",
-        web_url="http://127.0.0.1:8765",
+        health_url=f"{READCAST_WEB_URL}/api/status",
+        web_url=READCAST_WEB_URL,
         depends_on=["kokoro-edge"],
     ),
     ServiceDef(

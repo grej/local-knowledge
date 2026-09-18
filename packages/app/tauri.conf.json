@@ -1,10 +1,10 @@
 {
   "$schema": "https://raw.githubusercontent.com/nicedoc/jsonschemas/main/tauri/tauri-conf-v2.json",
   "productName": "Local Knowledge",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "identifier": "com.localknowledge.app",
   "build": {
-    "frontendDist": "http://127.0.0.1:8765"
+    "frontendDist": "http://127.0.0.1:43827"
   },
   "app": {
     "withGlobalTauri": false,

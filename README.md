@@ -173,3 +173,18 @@ pixi run lint
 ## License
 
 MIT
+
+### Readcast server address
+
+Readcast now defaults to `http://127.0.0.1:43827`. The menu bar launcher and native
+app read `[web].host` and `[web].port` from `~/.readcast/config.toml` on startup.
+To migrate an existing installation from port 8765, run:
+
+```bash
+readcast config set web.port 43827
+```
+
+Restart Local Knowledge and reload the Readcast browser extension after changing
+the port. Custom ports remain supported through the same setting; set the
+extension's server URL to match. Install the updated native app from the GitHub
+release if you use the standalone window; the conda package updates the launcher.
