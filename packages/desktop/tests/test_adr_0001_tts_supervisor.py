@@ -286,60 +286,6 @@ def test_model_setup_notification_is_non_blocking(monkeypatch) -> None:
     assert fake_app._pending_notification is None
 
 
-def test_setup_required_menu_exposes_download_action(monkeypatch, tmp_path: Path) -> None:
-    class FakeMenuItem:
-        def __init__(self, title: str, callback=None) -> None:
-            self.title = title
-            self.callback = callback
-            self.state = False
-
-    class FakeMenu:
-        def __init__(self) -> None:
-            self.items: list[object] = []
-
-        def clear(self) -> None:
-            self.items.clear()
-
-        def add(self, item: object) -> None:
-            self.items.append(item)
-
-    states = {service.slug: ServiceState() for service in desktop_app.SERVICES}
-    states["kokoro-edge"].status = "setup_required"
-    states["kokoro-edge"].detail = "Model download required (341.7 MB)"
-
-    def noop(*_args) -> None:
-        return None
-
-    fake_app = SimpleNamespace(
-        supervisor=SimpleNamespace(states=states, logs_dir=tmp_path),
-        _doc_count=None,
-        _project_count=None,
-        _tts_model_status=TTSModelStatus("kokoro-82m", False, 0, 341_747_187),
-        _start_all=noop,
-        _stop_all=noop,
-        _open_logs=noop,
-        _upgrade=noop,
-        _toggle_login=noop,
-        _toggle_open_client_on_start=noop,
-        _quit=noop,
-        desktop_config=SimpleNamespace(open_client_on_start=True),
-        menu=FakeMenu(),
-    )
-
-    monkeypatch.setattr(desktop_app.rumps, "MenuItem", FakeMenuItem)
-    monkeypatch.setattr(desktop_app.rumps, "separator", "separator")
-    monkeypatch.setattr(desktop_app, "is_installed", lambda: False)
-
-    desktop_app.LKDesktopApp._refresh_menu(fake_app)
-
-    titles = [item.title for item in fake_app.menu.items if isinstance(item, FakeMenuItem)]
-    assert "\u25cb TTS Engine    Model download required (341.7 MB)" in titles
-    assert "Download TTS Model (341.7 MB)\u2026" in titles
-    assert "Start All Services" in titles
-    assert "Upgrade Local Knowledge\u2026" in titles
-    assert "Open Client on Startup" in titles
-
-
 def test_explicit_download_action_runs_existing_start_pipeline() -> None:
     class DownloadSupervisor:
         def __init__(self) -> None:

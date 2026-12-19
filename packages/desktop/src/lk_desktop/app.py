@@ -18,7 +18,7 @@ from localknowledge.tts import TTSModelStatus
 
 from .config import DesktopConfig
 from .launchd import install as launchd_install, uninstall as launchd_uninstall, is_installed
-from .services import SERVICES
+from .services import SERVICES, ServiceDef
 from .supervisor import ProcessSupervisor
 from .updater import UpgradeError, open_upgrade_terminal, upgrade_installation
 
@@ -55,6 +55,13 @@ class LKDesktopApp(rumps.App):
         self._client_open_pending = self.desktop_config.open_client_on_start
         self._tts_model_status: TTSModelStatus | None = None
         self._pending_notification: tuple[str, str, str] | None = None
+        # rumps 0.4 keeps every MenuItem in its callback table even after
+        # Menu.clear(). Own one item per logical row, including hidden rows.
+        self._menu_items: dict[str, rumps.MenuItem] = {}
+        self._web_actions = {
+            svc.slug: (lambda _, service=svc: _open_ui(service))
+            for svc in SERVICES if svc.web_url
+        }
         # A LaunchAgent can start without foreground activation, so the menu must
         # exist before any first-run setup work or notification is scheduled.
         self._refresh_menu()
@@ -98,7 +105,19 @@ class LKDesktopApp(rumps.App):
             self._project_count = None
 
     def _refresh_menu(self) -> None:
-        items: list[rumps.MenuItem | None] = []
+        layout: list[str] = []
+
+        def row(key: str, title: str, callback=None) -> rumps.MenuItem:
+            layout.append(key)
+            item = self._menu_items.get(key)
+            if item is None:
+                item = self._menu_items[key] = rumps.MenuItem(title, callback=callback)
+            else:
+                if item.title != title:
+                    item.title = title
+                if item.callback != callback:
+                    item.set_callback(callback)
+            return item
 
         # Service items
         for svc in SERVICES:
@@ -111,52 +130,49 @@ class LKDesktopApp(rumps.App):
                 label = f"Error: {_short_status(state.detail)}"
 
             if svc.web_url and state.status == "running":
-                title = f"{icon} {svc.display_name}"
-                item = rumps.MenuItem(title, callback=lambda _, url=svc.web_url: _open_ui(url))
+                row(svc.slug, f"{icon} {svc.display_name}", self._web_actions[svc.slug])
             else:
-                title = f"{icon} {svc.display_name}    {label}"
-                item = rumps.MenuItem(title)
-            items.append(item)
+                row(svc.slug, f"{icon} {svc.display_name}    {label}")
 
-        items.append(None)  # separator
+        layout.append("after-services")
 
         # Stats
         if self._doc_count is not None:
             parts = [f"{self._doc_count} documents"]
             if self._project_count:
                 parts.append(f"{self._project_count} projects")
-            items.append(rumps.MenuItem("\u2022 " + " \u00b7 ".join(parts)))
-            items.append(None)
+            row("stats", "\u2022 " + " \u00b7 ".join(parts))
+            layout.append("after-stats")
 
         # Actions
         tts_state = self.supervisor.states["kokoro-edge"]
         if tts_state.status == "setup_required":
             label = _model_download_action(self._tts_model_status)
-            items.append(rumps.MenuItem(label, callback=self._start_all))
-        items.append(rumps.MenuItem("Start All Services", callback=self._start_all))
-        items.append(rumps.MenuItem("Stop All Services", callback=self._stop_all))
-        items.append(None)
+            row("download", label, self._start_all)
+        row("start", "Start All Services", self._start_all)
+        row("stop", "Stop All Services", self._stop_all)
+        layout.append("after-actions")
 
-        items.append(rumps.MenuItem("View Logs\u2026", callback=self._open_logs))
-        items.append(rumps.MenuItem("Upgrade Local Knowledge\u2026", callback=self._upgrade))
+        row("logs", "View Logs\u2026", self._open_logs)
+        row("upgrade", "Upgrade Local Knowledge\u2026", self._upgrade)
 
-        login_item = rumps.MenuItem("Start on Login", callback=self._toggle_login)
-        login_item.state = is_installed()
-        items.append(login_item)
+        login_item = row("login", "Start on Login", self._toggle_login)
+        installed = is_installed()
+        if login_item.state != installed:
+            login_item.state = installed
 
-        client_item = rumps.MenuItem("Open Client on Startup", callback=self._toggle_open_client_on_start)
-        client_item.state = self.desktop_config.open_client_on_start
-        items.append(client_item)
+        client_item = row("client", "Open Client on Startup", self._toggle_open_client_on_start)
+        if client_item.state != self.desktop_config.open_client_on_start:
+            client_item.state = self.desktop_config.open_client_on_start
 
-        items.append(None)
-        items.append(rumps.MenuItem("Quit Local Knowledge", callback=self._quit))
+        layout.append("before-quit")
+        row("quit", "Quit Local Knowledge", self._quit)
 
-        self.menu.clear()
-        for item in items:
-            if item is None:
-                self.menu.add(rumps.separator)
-            else:
-                self.menu.add(item)
+        # Keys stay fixed while titles change. Only optional rows affect order.
+        if list(self.menu) != layout:
+            self.menu.clear()
+            for key in layout:
+                self.menu[key] = self._menu_items.get(key, rumps.separator)
 
     def _start_all(self, _) -> None:
         if self._service_start_pending:
@@ -304,10 +320,12 @@ def upgrade():
 _LK_APP_BUNDLE = "com.localknowledge.app"
 
 
-def _open_ui(url: str) -> None:
-    """Open the Tauri native app if installed, otherwise fall back to browser."""
-    if not _open_native_client():
-        webbrowser.open(url)
+def _open_ui(service: ServiceDef) -> None:
+    """The native client only displays Readcast. Other services use the browser."""
+    if service.slug == "readcast" and _open_native_client():
+        return
+    if service.web_url:
+        webbrowser.open(service.web_url)
 
 
 def _open_native_client() -> bool:
