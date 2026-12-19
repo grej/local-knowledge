@@ -22,6 +22,9 @@
   },
   "bundle": {
     "active": true,
+    "license": "LicenseRef-MITNC-1.0",
+    "licenseFile": "LICENSE",
+    "resources": ["LICENSE"],
     "targets": ["app", "dmg"],
     "icon": [
       "icons/icon.png"

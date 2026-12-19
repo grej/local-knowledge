@@ -170,11 +170,7 @@ pixi run test
 pixi run lint
 ```
 
-## License
-
-MIT
-
-### Readcast server address
+## Readcast server address
 
 Readcast now defaults to `http://127.0.0.1:43827`. The menu bar launcher and native
 app read `[web].host` and `[web].port` from `~/.readcast/config.toml` on startup.
@@ -188,3 +184,13 @@ Restart Local Knowledge and reload the Readcast browser extension after changing
 the port. Custom ports remain supported through the same setting; set the
 extension's server URL to match. Install the updated native app from the GitHub
 release if you use the standalone window; the conda package updates the launcher.
+
+## License
+
+Local Knowledge is available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE).
+This source-available license excludes Anthropic and the other parties defined in
+Section 2. Independent users may choose their own tools under Section 2(c).
+
+Versions through [v0.6.9](https://github.com/grej/local-knowledge/blob/v0.6.9/LICENSE)
+were released under the MIT License. This change does not alter permissions
+already granted under MIT.

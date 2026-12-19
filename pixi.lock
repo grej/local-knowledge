@@ -1176,7 +1176,7 @@ packages:
 - pypi: ./packages/cli
   name: lk-cli
   version: 0.1.0
-  sha256: 16b42491575921d2ae27d36913fd43effe5b4d7d3c6a5d80f6844a84fcb96cb0
+  sha256: 35a0310fb6c32d77eda8f0f71b9d31d9a01436d401bb9665e0802b1ef65fdb7b
   requires_dist:
   - localknowledge-core
   - click>=8.1
@@ -1185,7 +1185,7 @@ packages:
 - pypi: ./packages/desktop
   name: lk-desktop
   version: 0.1.0
-  sha256: ed871db4dc41af31c51340c88f794afae95b8000c418722aff163ac184cd9a6a
+  sha256: 84e04022c65cf6ee79abd4e5481646c84c22f72f5a411d6f65bfe29753b35e25
   requires_dist:
   - localknowledge-core
   - rumps>=0.4.0
@@ -1194,7 +1194,7 @@ packages:
 - pypi: ./packages/mcp
   name: lk-mcp
   version: 0.1.0
-  sha256: 88ee718d929138d78a3cc4d967bf4f39e459d0d891ddb246f696e7ec0185e6d2
+  sha256: a9523954b689754fdf316e62dfc887c16d3cf6dadc3283a58c6366b423353bd5
   requires_dist:
   - localknowledge-core
   - mcp>=1.26,<2
@@ -1203,7 +1203,7 @@ packages:
 - pypi: ./packages/ui
   name: lk-ui
   version: 0.1.0
-  sha256: 73a032c04e7dcc2a899bcb297abb599332c4ea806d945f3f5460df31c8d6099f
+  sha256: 6e1b03fcf3b819398e9f1130fe4e4f9b3b6c7321002690b349c18fe62bd6c51b
   requires_dist:
   - localknowledge-core
   - fastapi>=0.115
@@ -1223,7 +1223,7 @@ packages:
 - pypi: ./packages/core
   name: localknowledge-core
   version: 0.2.0
-  sha256: 531a9a85c18bf24b7fa12016e806bf4092a461bd253722ba35c79a0669afd964
+  sha256: 4b38d28e80b9878e92261215fe7af486359a656ffd3b32db3d78d1a32c02d695
   requires_dist:
   - httpx
   - numpy
@@ -1969,7 +1969,7 @@ packages:
 - pypi: ./packages/readcast
   name: readcast-v2
   version: 0.1.0
-  sha256: 4ef89ce0c6c7eb9132e9f25db87a20e900441babb202d98cc11c6ba28fb82e8d
+  sha256: 532e6c7eacab52f2058cb35e2c238f989a9452d8790dcc6fac9d947139371336
   requires_dist:
   - localknowledge-core
   requires_python: '>=3.12'
